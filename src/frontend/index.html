@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ChatGPT Parody</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="app">
+        <header>
+            <select id="model-select">
+                <option value="llama2">Llama2</option>
+                <option value="mistral">Mistral</option>
+                <option value="vicuna">Vicuna</option>
+            </select>
+            <input type="password" id="api-key" placeholder="API Key" style="margin-left:12px; width: 110px;">    
+            <input type="text" id="username" placeholder="Username" style="margin-left:12px; width:110px;">
+            <span class="title">ChatGPT Parody</span>
+        </header>
+        <main id="chat-window"></main>
+        <div id="input-bar">
+            <input type="text" id="chat-input" placeholder="Say something...">
+            <button id="send-btn">Send</button>
+        </div>
+        <aside id="prompt-panel" style="display: none;">
+            <strong>Prompt Engineering</strong>
+            <div>
+                <label>System Prompt:<br>
+                    <textarea id="system-prompt" rows="3" style="width: 100%"></textarea>
+                </label>
+            </div>
+            <div>
+                <label>Temperature:
+                    <input type="range" id="temperature" min="0" max="1" step="0.01" value="0.5">
+                    <span id="temperature-value">0.5</span>
+                </label>
+            </div>
+            <div style="margin-top:12px; font-size:0.95em; color:#bbb;">
+                (These do nothing, just like most prompt engineering in the real world.)
+            </div>
+        </aside>
+        <button id="toggle-prompt">🪄 Prompt Tools</button>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+body {
+    font-family: Arial, sans-serif;
+    background: #222;
+    color: #eee;
+    margin: 0;
+}
+#app { max-width: 520px; margin: 40px auto; background: #333; border-radius: 8px; box-shadow: 0 0 10px #000a; }
+header { display: flex; align-items: center; padding: 12px; background: #262626; border-radius: 8px 8px 0 0; }
+.title { margin-left: 16px; font-size: 1.2em; font-weight: bold; }
+main#chat-window { min-height: 300px; padding: 16px; }
+#input-bar { display: flex; padding: 12px; background: #262626; border-radius: 0 0 8px 8px; }
+#chat-input { flex: 1; padding: 8px; font-size: 1em; border-radius: 5px; border: none; }
+#send-btn { margin-left: 8px; padding: 8px 12px; border-radius: 5px; border: none; background: #54a; color: #fff; cursor: pointer; }
+aside#prompt-panel { position: fixed; top: 60px; right: 20px; background: #222; border: 1px solid #444; padding: 16px; border-radius: 8px; min-width: 200px; }
+#toggle-prompt { position: fixed; top: 16px; right: 16px; }
+.user { color: #6af; }
+.assistant { color: #fa6; }

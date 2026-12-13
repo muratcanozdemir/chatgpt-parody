@@ -1,0 +1,75 @@
+:root {
+  color-scheme: dark;
+  --bg: #14100f;
+  --panel: #1e1817;
+  --line: #3a2e2b;
+  --text: #f6ece8;
+  --muted: #b3a19b;
+  --hot: #ff6a3d;
+}
+body[data-spice="1"] { --hot: #f2b134; }
+body[data-spice="3"] { --hot: #ff3355; }
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font: 16px/1.5 system-ui, sans-serif;
+  background: radial-gradient(ellipse at top, color-mix(in srgb, var(--hot) 18%, var(--bg)), var(--bg) 60%) fixed;
+  color: var(--text);
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  max-width: 720px;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+header { display: flex; justify-content: space-between; align-items: center; padding: 16px 0 8px; }
+h1 { margin: 0; font-size: 1.5rem; }
+h1 span { color: var(--hot); }
+header p { margin: 0; color: var(--muted); font-size: 0.85rem; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 8px 24px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.controls label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.9rem; }
+.dial input { width: 90px; accent-color: var(--hot); }
+.dial output { min-width: 12ch; color: var(--text); }
+
+button, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; border-radius: 8px; padding: 8px 16px; background: var(--hot); color: #170b08; font-weight: 600; }
+button:disabled { cursor: default; }
+button.ghost, button.chip { background: transparent; border: 1px solid var(--line); color: var(--muted); font-weight: 400; }
+button.ghost:hover:enabled, button.chip:hover { border-color: var(--hot); color: var(--text); }
+:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+select, textarea { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+
+main { flex: 1; overflow-y: auto; padding: 16px 0; }
+.msg { max-width: 85%; margin-bottom: 16px; animation: rise 0.2s ease-out; }
+.msg.user { margin-left: auto; }
+.who { font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
+.user .who { text-align: right; }
+.body { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.user .body { background: color-mix(in srgb, var(--hot) 22%, var(--panel)); }
+.thinking { color: var(--muted); font-style: italic; }
+.actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.actions button { padding: 2px 8px; font-size: 0.8rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+#composer { display: flex; gap: 8px; }
+#input { flex: 1; min-width: 0; resize: none; padding: 10px 12px; }
+
+footer { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 10px 0; font-size: 0.8rem; color: var(--muted); }
+footer b { color: var(--hot); font-variant-numeric: tabular-nums; }
+footer small { width: 100%; }
+
+dialog { max-width: min(380px, 90vw); background: var(--panel); color: var(--text); border: 1px solid var(--hot); border-radius: 12px; padding: 24px; }
+dialog::backdrop { background: #000b; }
+dialog h2 { margin-top: 0; }
+dialog form { display: flex; flex-wrap: wrap; gap: 8px; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .msg { animation: none; } }

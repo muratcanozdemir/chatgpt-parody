@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ChatGPTease: the AI that judges you</title>
+  <meta name="description" content="A parody chatbot with a spice dial. Runs entirely in your browser.">
+  <meta property="og:title" content="ChatGPTease: the AI that judges you">
+  <meta property="og:description" content="Enterprise-grade roasting. No API key, no server, no help whatsoever.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌶️</text></svg>">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-spice="2">
+  <div class="app">
+    <header>
+      <div>
+        <h1>ChatGP<span>Tease</span> 🌶️</h1>
+        <p id="tagline"></p>
+      </div>
+      <button type="button" id="clear" class="ghost">New chat</button>
+    </header>
+
+    <div class="controls">
+      <label>Model <select id="model"></select></label>
+      <label class="dial">Spice
+        <input type="range" id="spice" min="1" max="3" step="1" value="2">
+        <output id="spice-label" for="spice"></output>
+      </label>
+    </div>
+
+    <main id="chat" aria-live="polite"></main>
+
+    <form id="composer">
+      <textarea id="input" rows="1" maxlength="500" placeholder="Say something you’ll regret…" aria-label="Message"></textarea>
+      <button id="send">Send</button>
+    </form>
+
+    <footer>
+      <span>Tokens <b id="tokens">0</b></span>
+      <span>You owe <b id="dollars">$0.00</b></span>
+      <span>Lake boiled <b id="water">0.00 L</b></span>
+      <small>Parody. Fake billing. Nothing leaves your browser.</small>
+    </footer>
+  </div>
+
+  <dialog id="upsell">
+    <h2>You’ve hit the free limit</h2>
+    <p>Upgrade to <b>Enterprise Synergy Plus</b> for the same answers, but in a PDF.</p>
+    <ul>
+      <li>SSO (Sarcasm Sign-On)</li>
+      <li>SOC 2 (we have two socks)</li>
+      <li>99% uptime, chosen at random</li>
+    </ul>
+    <form method="dialog">
+      <button>Circle back never</button>
+      <button>Take it offline</button>
+    </form>
+  </dialog>
+
+  <noscript>This artificial intelligence requires JavaScript. The natural kind is on your own.</noscript>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

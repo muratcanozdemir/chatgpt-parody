@@ -3,58 +3,114 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ChatGPTease: the AI that judges you</title>
-  <meta name="description" content="A parody chatbot with a spice dial. Runs entirely in your browser.">
-  <meta property="og:title" content="ChatGPTease: the AI that judges you">
-  <meta property="og:description" content="Enterprise-grade roasting. No API key, no server, no help whatsoever.">
+  <title>ChatGPTease</title>
+  <meta name="description" content="A parody of 2023-era chatbots, with a spice setting. Runs entirely in your browser.">
+  <meta property="og:title" content="ChatGPTease">
+  <meta property="og:description" content="A parody of 2023-era chatbots. It reads your message and judges it.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌶️</text></svg>">
   <link rel="stylesheet" href="styles.css">
 </head>
-<body data-spice="2">
-  <div class="app">
-    <header>
-      <div>
-        <h1>ChatGP<span>Tease</span> 🌶️</h1>
-        <p id="tagline"></p>
-      </div>
-      <button type="button" id="clear" class="ghost">New chat</button>
+<body>
+  <svg hidden>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M7 10v11H3V10zM7 10l5-8a3 3 0 0 1 3 3v4h5a2 2 0 0 1 2 2l-2 8a2 2 0 0 1-2 2H7"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M17 14V3h4v11zM17 14l-5 8a3 3 0 0 1-3-3v-4H4a2 2 0 0 1-2-2l2-8a2 2 0 0 1 2-2h11"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 4H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3M9 3h6v3H9z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-chili" viewBox="0 0 24 24"><path d="M15 8c3 0 4 2 3 5-2 6-8 8-14 7 5-2 6-4 7-8 1-3 2-4 4-4zM16 8c0-2 1-4 4-4"/></symbol>
+  </svg>
+
+  <nav id="sidebar" aria-label="Chats">
+    <button type="button" id="new-chat" class="outlined"><svg><use href="#i-plus"/></svg>New chat</button>
+    <ul id="history"></ul>
+    <div class="account">
+      <dl>
+        <div><dt>Tokens</dt><dd id="tokens">0</dd></div>
+        <div><dt>You owe</dt><dd id="dollars">$0.00</dd></div>
+        <div><dt>Lake boiled</dt><dd id="water">0.00 L</dd></div>
+      </dl>
+      <label>Spice
+        <select id="spice">
+          <option value="1">Mild</option>
+          <option value="2" selected>Medium</option>
+          <option value="3">HR Incident</option>
+        </select>
+      </label>
+      <button type="button" id="upgrade"><svg><use href="#i-user"/></svg>Upgrade to Plus <span class="badge">NEW</span></button>
+      <p>Parody. Fake billing. Nothing leaves your browser.</p>
+    </div>
+  </nav>
+
+  <div id="main">
+    <header class="topbar">
+      <button type="button" id="menu" aria-label="Show chats" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
+      <span id="title">New chat</span>
+      <button type="button" id="new-chat-top" aria-label="New chat"><svg><use href="#i-plus"/></svg></button>
     </header>
 
-    <div class="controls">
-      <label>Model <select id="model"></select></label>
-      <label class="dial">Spice
-        <input type="range" id="spice" min="1" max="3" step="1" value="2">
-        <output id="spice-label" for="spice"></output>
-      </label>
+    <main id="scroll">
+      <div id="home">
+        <div id="models" role="radiogroup" aria-label="Model"></div>
+        <h1>ChatGPTease</h1>
+        <div class="columns">
+          <section>
+            <h2><svg><use href="#i-sun"/></svg>Examples</h2>
+            <button type="button" class="example">“I am a 10x developer” →</button>
+            <button type="button" class="example">“Why is my code broken?” →</button>
+            <button type="button" class="example">“Will AI take my job?” →</button>
+          </section>
+          <section>
+            <h2><svg><use href="#i-bolt"/></svg>Capabilities</h2>
+            <p>Remembers nothing you said earlier</p>
+            <p>Allows you to provide follow-up insults</p>
+            <p>Trained to decline your self-esteem</p>
+          </section>
+          <section>
+            <h2><svg><use href="#i-warn"/></svg>Limitations</h2>
+            <p>May occasionally generate incorrect information</p>
+            <p>May frequently generate incorrect information</p>
+            <p>Limited knowledge of anything after 2021, or before</p>
+          </section>
+        </div>
+      </div>
+      <div id="threads" aria-live="polite"></div>
+    </main>
+
+    <div class="dock">
+      <button type="button" id="action" class="outlined" hidden></button>
+      <form id="composer">
+        <textarea id="input" rows="1" maxlength="500" placeholder="Send a message." aria-label="Message"></textarea>
+        <button id="send" aria-label="Send" disabled><svg><use href="#i-send"/></svg></button>
+      </form>
+      <p>ChatGPTease Dec 13 Version. Free Research Preview. ChatGPTease may produce inaccurate information about people, places, or facts, on purpose.</p>
     </div>
-
-    <main id="chat" aria-live="polite"></main>
-
-    <form id="composer">
-      <textarea id="input" rows="1" maxlength="500" placeholder="Say something you’ll regret…" aria-label="Message"></textarea>
-      <button id="send">Send</button>
-    </form>
-
-    <footer>
-      <span>Tokens <b id="tokens">0</b></span>
-      <span>You owe <b id="dollars">$0.00</b></span>
-      <span>Lake boiled <b id="water">0.00 L</b></span>
-      <small>Parody. Fake billing. Nothing leaves your browser.</small>
-    </footer>
   </div>
 
   <dialog id="upsell">
-    <h2>You’ve hit the free limit</h2>
-    <p>Upgrade to <b>Enterprise Synergy Plus</b> for the same answers, but in a PDF.</p>
-    <ul>
-      <li>SSO (Sarcasm Sign-On)</li>
-      <li>SOC 2 (we have two socks)</li>
-      <li>99% uptime, chosen at random</li>
-    </ul>
-    <form method="dialog">
-      <button>Circle back never</button>
-      <button>Take it offline</button>
-    </form>
+    <h2>Your plan</h2>
+    <div class="plans">
+      <section>
+        <h3>Free plan</h3>
+        <button type="button" disabled>Your current plan</button>
+        <p>Available when demand is low, which it is</p>
+        <p>Standard disappointment speed</p>
+      </section>
+      <section>
+        <h3>ChatGPTease Plus <small>USD $20/mo</small></h3>
+        <form method="dialog"><button class="primary">Circle back never</button></form>
+        <p>Same answers, but faster</p>
+        <p>Priority access to being judged</p>
+      </section>
+    </div>
   </dialog>
 
   <noscript>This artificial intelligence requires JavaScript. The natural kind is on your own.</noscript>

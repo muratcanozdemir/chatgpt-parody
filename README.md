@@ -1,15 +1,16 @@
 # ChatGPTease 🌶️
 
-An enterprise-grade AI that reads your message and judges it. It is ELIZA with a spice dial and an invoice.
+A parody of 2023-era chatbots that reads your message and judges it. It is ELIZA in a very familiar charcoal layout, with a spice setting and an invoice.
 
 It's plain HTML, CSS and JavaScript: no build step, server or API key, and nothing you type leaves the browser.
 
 ## Features
 
 - Three models of equal uselessness: an unemployed llama, a Mistral on strike and a Vicuña thought leader
-- Spice dial: Mild, Medium, HR Incident
+- Chat history sidebar, Stop generating and Regenerate response
+- Spice setting: Mild, Medium, HR Incident
 - Fake token bill and lake-boiling meter
-- Hallucinated citations, hostile feedback handling and an Enterprise upsell
+- Hallucinated citations, hostile feedback handling and a Plus upsell
 - Drops the act and points to real help if a message sounds like a crisis
 
 ## Run it

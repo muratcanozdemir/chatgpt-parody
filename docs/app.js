@@ -1,25 +1,23 @@
 (function () {
   'use strict';
-  const { MODELS, THINKING, COMEBACKS, reply, invoice, pick } = window.Engine;
+  const { MODELS, COMEBACKS, reply, invoice, pick } = window.Engine;
   const $ = (id) => document.getElementById(id);
 
-  const chat = $('chat');
-  const form = $('composer');
   const input = $('input');
   const send = $('send');
-  const model = $('model');
-  const spice = $('spice');
+  const action = $('action');
+  const scroll = $('scroll');
+  const sidebar = $('sidebar');
 
-  const SPICE = ['', '🌶️ Mild', '🌶️🌶️ Medium', '🌶️🌶️🌶️ HR Incident'];
   const FREE_MESSAGES = 6;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const total = { dollars: 0, water: 0, tokens: 0, messages: 0 };
-  let busy = false;
-  let skip = false;
+  const chats = []; // this tab only; a reload forgets, like the model does
+  let current = null; // null is the "New chat" screen
+  let model = Object.keys(MODELS)[0];
+  let busy = null; // the chat being answered
+  let stopped = false;
   let upsold = false;
-  let generation = 0; // bumped by "New chat" so a reply in flight is dropped
-
-  for (const [key, m] of Object.entries(MODELS)) model.add(new Option(`${m.avatar} ${m.name}`, key));
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -30,80 +28,135 @@
     return node;
   }
 
-  function bubble(role, who, text) {
-    const wrap = el('article', `msg ${role}`);
-    wrap.append(el('div', 'who', who), el('div', 'body', text));
-    chat.append(wrap);
-    chat.scrollTop = chat.scrollHeight;
+  function icon(name) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', `#i-${name}`);
+    svg.append(use);
+    return svg;
+  }
+
+  function follow() {
+    // Keep up with new text unless the reader has scrolled away.
+    if (scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 80) scroll.scrollTop = scroll.scrollHeight;
+  }
+
+  function row(chat, role, text) {
+    const wrap = el('article', `row ${role}`);
+    const turn = el('div', 'turn');
+    const avatar = el('div', 'avatar');
+    avatar.title = role === 'bot' ? MODELS[chat.model].name : 'You';
+    avatar.append(icon(role === 'bot' ? 'chili' : 'user'));
+    const body = el('div', 'text', text);
+    turn.append(avatar, body, el('div', 'tools'));
+    wrap.append(turn);
+    chat.thread.append(wrap);
+    scroll.scrollTop = scroll.scrollHeight;
     return wrap;
   }
 
-  async function type(body, text) {
-    skip = false;
-    const chars = Array.from(text);
-    for (let i = 1; i <= chars.length && !skip && !reducedMotion; i++) {
-      body.textContent = chars.slice(0, i).join('');
-      chat.scrollTop = chat.scrollHeight;
-      await sleep(8 + Math.random() * 20);
-    }
-    body.textContent = text;
-    chat.scrollTop = chat.scrollHeight;
-  }
-
-  function actions(wrap, prompt, getText) {
-    const bar = el('div', 'actions');
-    const button = (label, title, fn) => {
-      const b = el('button', 'ghost', label);
+  function tools(chat, wrap, prompt) {
+    const text = () => wrap.querySelector('.text').textContent;
+    const button = (name, label, fn) => {
+      const b = el('button');
       b.type = 'button';
-      b.title = title;
-      b.setAttribute('aria-label', title);
+      b.title = label;
+      b.setAttribute('aria-label', label);
+      b.append(icon(name));
       b.onclick = () => fn(b);
-      bar.append(b);
+      wrap.querySelector('.tools').append(b);
     };
-    button('👍', 'Good answer', (b) => { b.textContent = '👍 Added to our pitch deck'; b.disabled = true; });
-    button('👎', 'Bad answer', (b) => { b.disabled = true; bubble('bot', 'Management', pick(COMEBACKS, Math.random)); });
-    button('🔁', 'Regenerate', () => respond(prompt));
-    button('📋', 'Copy roast', async (b) => {
+    button('copy', 'Copy', async (b) => {
       try {
-        await navigator.clipboard.writeText(`Me: ${prompt}\nBot: ${getText()}`);
-        b.textContent = '📋 Copied';
+        await navigator.clipboard.writeText(`Me: ${prompt}\nChatGPTease: ${text()}`);
+        b.replaceChildren(icon('check'));
       } catch {
-        b.textContent = '📋 Clipboard said no';
+        b.title = 'Clipboard said no';
       }
     });
-    wrap.append(bar);
+    button('up', 'Good answer', (b) => { b.disabled = true; });
+    button('down', 'Bad answer', (b) => {
+      b.disabled = true;
+      row(chat, 'bot', pick(COMEBACKS, Math.random));
+    });
   }
 
-  function setBusy(value) {
-    busy = value;
-    send.textContent = value ? 'Skip' : 'Send';
-  }
-
-  async function respond(prompt) {
-    if (busy) return;
-    setBusy(true);
-    const run = generation;
-    const persona = MODELS[model.value];
-    const level = Number(spice.value);
-    const wrap = bubble('bot', `${persona.avatar} ${persona.name}`, `${pick(THINKING, Math.random)}…`);
-    const body = wrap.querySelector('.body');
-    body.classList.add('thinking');
-
-    await sleep(400 + Math.random() * 700);
-    if (run !== generation) return;
-    body.classList.remove('thinking');
-
-    const answer = reply(prompt, { model: model.value, spice: level });
-    if (answer.serious) {
-      wrap.querySelector('.who').textContent = 'Seriously';
-      body.textContent = answer.text;
-    } else {
-      await type(body, answer.text);
-      if (run !== generation) return;
-      actions(wrap, prompt, () => answer.text);
-      bill(prompt, answer.text, level);
+  // The button floating above the composer: "Stop generating" or "Regenerate response".
+  function render() {
+    const home = current === null;
+    $('home').hidden = !home;
+    for (const chat of chats) {
+      chat.thread.hidden = chat !== current;
+      if (chat === current) chat.link.setAttribute('aria-current', 'page');
+      else chat.link.removeAttribute('aria-current');
     }
-    setBusy(false);
+    $('title').textContent = home ? 'New chat' : current.title;
+    const mode = busy && busy === current ? 'stop' : !busy && current ? 'redo' : null;
+    action.hidden = !mode;
+    if (mode) action.replaceChildren(icon(mode), mode === 'stop' ? 'Stop generating' : 'Regenerate response');
+    send.disabled = !!busy || !input.value.trim();
+  }
+
+  function open(chat) {
+    current = chat;
+    sidebar.classList.remove('open');
+    $('menu').setAttribute('aria-expanded', 'false');
+    render();
+    scroll.scrollTop = chat ? scroll.scrollHeight : 0;
+  }
+
+  function create(first) {
+    const chat = { model, title: first.slice(0, 40), prompt: '', thread: el('div'), link: el('button') };
+    chat.thread.append(el('div', 'model-label', `Model: ${MODELS[model].name}`));
+    $('threads').append(chat.thread);
+    chat.link.type = 'button';
+    chat.link.append(icon('chat'), el('span', '', chat.title));
+    chat.link.onclick = () => open(chat);
+    const item = el('li');
+    item.append(chat.link);
+    $('history').prepend(item);
+    chats.push(chat);
+    return chat;
+  }
+
+  async function respond(chat) {
+    busy = chat;
+    stopped = false;
+    const level = Number($('spice').value);
+    const answer = reply(chat.prompt, { model: chat.model, spice: level });
+    const wrap = row(chat, 'bot', '');
+    const body = wrap.querySelector('.text');
+    body.classList.add('typing');
+    render();
+
+    await sleep(300 + Math.random() * 500);
+    // A crisis reply appears whole and cannot be stopped half way.
+    if (!answer.serious && !reducedMotion) {
+      const chars = Array.from(answer.text);
+      for (let i = 1; i <= chars.length && !stopped; i++) {
+        body.textContent = chars.slice(0, i).join('');
+        follow();
+        await sleep(8 + Math.random() * 25);
+      }
+    }
+    if (answer.serious || !stopped) body.textContent = answer.text;
+    body.classList.remove('typing');
+    follow();
+    busy = null;
+    render();
+    if (!answer.serious) {
+      tools(chat, wrap, chat.prompt);
+      bill(chat.prompt, body.textContent, level);
+    }
+  }
+
+  function ask(text) {
+    if (busy || !text) return;
+    const chat = current || create(text);
+    chat.prompt = text;
+    row(chat, 'user', text);
+    open(chat);
+    respond(chat);
   }
 
   function bill(prompt, answer, level) {
@@ -121,46 +174,51 @@
     }
   }
 
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (busy) { skip = true; return; }
-    const text = input.value.trim();
-    if (!text) return;
-    input.value = '';
-    bubble('user', 'You (unpaid)', text);
-    respond(text);
-  });
+  for (const [key, m] of Object.entries(MODELS)) {
+    const b = el('button', '', m.name);
+    b.type = 'button';
+    b.title = m.tagline;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(key === model));
+    b.onclick = () => {
+      model = key;
+      for (const other of $('models').children) other.setAttribute('aria-checked', String(other === b));
+    };
+    $('models').append(b);
+  }
 
+  for (const b of document.querySelectorAll('.example')) {
+    b.onclick = () => ask(b.textContent.replace(/[“”→]/g, '').trim());
+  }
+
+  $('composer').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (busy || !text) return;
+    input.value = '';
+    ask(text);
+  });
+  input.addEventListener('input', render);
   input.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
     e.preventDefault();
-    if (!busy) form.requestSubmit(); // Enter never skips by accident
+    $('composer').requestSubmit();
   });
 
-  spice.addEventListener('input', () => {
-    $('spice-label').textContent = SPICE[spice.value];
-    document.body.dataset.spice = spice.value;
+  action.onclick = () => {
+    if (busy) stopped = true;
+    else respond(current);
+  };
+  $('new-chat').onclick = () => open(null);
+  $('new-chat-top').onclick = () => open(null);
+  $('upgrade').onclick = () => $('upsell').showModal();
+  $('menu').onclick = () => {
+    $('menu').setAttribute('aria-expanded', String(sidebar.classList.toggle('open')));
+  };
+  // On small screens the open sidebar closes when you click beside it.
+  $('main').addEventListener('click', (e) => {
+    if (!e.target.closest('#menu')) sidebar.classList.remove('open');
   });
 
-  model.addEventListener('change', () => { $('tagline').textContent = MODELS[model.value].tagline; });
-
-  function reset() {
-    generation += 1;
-    setBusy(false);
-    chat.replaceChildren();
-    bubble('bot', 'Onboarding', 'Welcome to ChatGPTease, the enterprise-grade assistant that reads your message and judges it. No API key, no server, no help whatsoever.');
-    const chips = el('div', 'chips');
-    for (const s of ['I am a 10x developer', 'Why is my code broken?', 'I need a raise', 'Will AI take my job?']) {
-      const chip = el('button', 'chip', s);
-      chip.type = 'button';
-      chip.onclick = () => { if (!busy) { input.value = s; form.requestSubmit(); } };
-      chips.append(chip);
-    }
-    chat.append(chips);
-  }
-
-  $('clear').addEventListener('click', reset);
-  model.dispatchEvent(new Event('change'));
-  spice.dispatchEvent(new Event('input'));
-  reset();
+  render();
 })();

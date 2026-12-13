@@ -11,11 +11,15 @@ It's plain HTML, CSS and JavaScript: no build step, server or API key, and nothi
 - Spice setting: Mild, Medium, HR Incident
 - Fake token bill and lake-boiling meter
 - Hallucinated citations, hostile feedback handling and a Plus upsell
-- Drops the act and points to real help if a message sounds like a crisis
+- Drops the act and stops joking if a message sounds like a crisis, grief or serious illness
 
 ## Run it
 
 Open `docs/index.html` in a browser.
+
+## Add jokes
+
+They are all in `docs/jokes.js`, grouped by topic and spice level.
 
 ## Test it
 
